@@ -1,0 +1,29 @@
+name: Build Windows VST3
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -A x64
+      - run: cmake --build build --config Release --target TubeScreamer_VST3
+      - name: Package VST3
+        shell: pwsh
+        run: Compress-Archive -Path 'build/TubeScreamer_artefacts/Release/VST3/*' -DestinationPath 'Anderza-TubeScreamer-Windows-x64.zip'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Anderza-TubeScreamer-Windows-x64
+          path: Anderza-TubeScreamer-Windows-x64.zip
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view v1.0.0 *> $null
+          if ($LASTEXITCODE -ne 0) { gh release create v1.0.0 --title 'Tube Screamer v1.0.0' --notes 'Windows x64 VST3 by Anderza' --target main }
+          gh release upload v1.0.0 Anderza-TubeScreamer-Windows-x64.zip --clobber
